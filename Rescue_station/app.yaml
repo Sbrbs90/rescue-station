@@ -1,0 +1,6 @@
+name: Rescue Station IDM1
+description: Morse-style emergency terminal with a web interface, simulated storm interference and a Modulino buttons and buzzer.
+ports: []
+bricks:
+- arduino:web_ui: {}
+icon: 🚀

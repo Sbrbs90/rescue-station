@@ -1,0 +1,2383 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>RESCUE STATION IDM1</title>
+
+<script src="libs/socket.io.min.js"></script>
+
+<style>
+
+/* =========================================
+   RESCUE STATION IDM1
+   ADAPTIVE FULL-SCREEN DASHBOARD
+   ========================================= */
+
+:root {
+    --ink: #dcebf0;
+    --muted: #87a5b3;
+    --accent: #71e5c3;
+    --line: #29414e;
+    --bg: #060d14;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: radial-gradient(
+        ellipse at 50% 0,
+        #142b39,
+        var(--bg) 65%
+    );
+    color: var(--ink);
+    font: 13px system-ui, sans-serif;
+}
+
+main {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* HEADER */
+
+header, footer, .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+header {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    flex-shrink: 0;
+}
+
+h1 {
+    font-size: clamp(24px, 2.8vw, 42px);
+    letter-spacing: .16em;
+    margin: 4px 0;
+    font-weight: 600;
+}
+
+small, .label, footer {
+    font: 11px monospace;
+    letter-spacing: 1.1px;
+    color: var(--muted);
+}
+
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* FULL-SCREEN DASHBOARD */
+
+.layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns:
+        minmax(190px, .85fr)
+        minmax(0, 2.2fr)
+        minmax(165px, .65fr);
+    gap: 12px;
+    margin: 12px 0;
+    align-items: stretch;
+}
+
+.layout > section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.panel {
+    background: #0b1721e8;
+    border: 1px solid var(--line);
+    padding: 14px;
+    position: relative;
+    margin: 0;
+    min-width: 0;
+}
+
+.panel:before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: 22px;
+    border-top: 2px solid var(--accent);
+}
+
+.panel p {
+    margin-top: 7px;
+    margin-bottom: 7px;
+}
+
+/* BUTTONS */
+
+button, select {
+    font: 11px monospace;
+    color: var(--ink);
+    background: #10232e;
+    border: 1px solid #426372;
+    padding: 8px 10px;
+    cursor: pointer;
+    max-width: 100%;
+}
+
+button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+button:active {
+    background: var(--accent);
+    color: var(--bg);
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent);
+}
+
+.controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.controls button {
+    flex: 1;
+}
+
+/* =========================================
+   LEFT COLUMN
+   ========================================= */
+
+.planet-panel {
+    flex: 2;
+    display: flex;
+    flex-direction: column;
+}
+
+.protocol-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* PLANET */
+
+.planet {
+    flex: 1;
+    min-height: 160px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    margin-top: 10px;
+    background:
+        radial-gradient(
+            circle,
+            #1d3540 1px,
+            transparent 1px
+        ) 0 0 / 19px 19px;
+}
+
+.globe {
+    width: clamp(110px, 17vh, 180px);
+    max-width: 75%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+        repeating-linear-gradient(
+            165deg,
+            transparent 0 12px,
+            #e7a37a22 14px 18px
+        ),
+        radial-gradient(
+            circle at 30% 28%,
+            #d6a17e,
+            #78483c 48%,
+            #151a24 78%
+        );
+    box-shadow: 0 0 28px #b2785544;
+    position: relative;
+}
+
+.globe:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent 0 23px,
+        #ffffff22 24px 25px
+    );
+}
+
+.orbit {
+    position: absolute;
+    width: clamp(155px, 24vh, 245px);
+    max-width: 95%;
+    height: clamp(55px, 9vh, 95px);
+    border: 1px dashed #71e5c399;
+    border-radius: 50%;
+    transform: rotate(-25deg);
+}
+
+.ring {
+    position: absolute;
+    width: clamp(145px, 22vh, 230px);
+    max-width: 95%;
+    aspect-ratio: 1;
+    border: 1px solid #426372;
+    border-radius: 50%;
+}
+
+.marker {
+    position: absolute;
+    left: 57%;
+    top: 38%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 7px #71e5c333;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 0 15px #71e5c300;
+    }
+}
+
+.planetstatus {
+    position: static;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    padding: 7px 0;
+    line-height: 1.4;
+    font: 10px monospace;
+    letter-spacing: 1px;
+    color: var(--accent);
+}
+
+/* ATMOSPHERIC INTERFERENCE */
+
+.stormfield {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: repeating-linear-gradient(
+        115deg,
+        transparent 0 19px,
+        #ffae5430 20px 21px,
+        transparent 22px 35px
+    );
+    pointer-events: none;
+}
+
+.route {
+    position: absolute;
+    width: 100px;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--accent)
+    );
+    left: 57%;
+    top: 39%;
+    transform: rotate(-35deg);
+    transform-origin: left;
+    opacity: 0;
+}
+
+.route:after {
+    content: '◆';
+    position: absolute;
+    right: 0;
+    top: -8px;
+    color: var(--accent);
+}
+
+body[data-phase=transmitting] .route,
+body[data-phase=success] .route {
+    opacity: 1;
+    animation: route 1.6s ease-out both;
+}
+
+@keyframes route {
+    from {
+        width: 0;
+    }
+
+    to {
+        width: 100px;
+    }
+}
+
+body[data-phase=interference] .stormfield,
+body[data-phase=storm] .stormfield {
+    opacity: 1;
+    animation: storm 1.1s linear infinite;
+}
+
+@keyframes storm {
+    to {
+        background-position: 70px 0;
+    }
+}
+
+body[data-phase=failed] .marker {
+    opacity: .25;
+    animation: none;
+}
+
+/* PLANETARY CONDITIONS */
+
+.telemetry {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.metric {
+    border: 1px solid var(--line);
+    padding: 10px;
+    min-width: 0;
+}
+
+.metric b {
+    display: block;
+    font: 24px monospace;
+    margin: 6px 0;
+}
+
+.metric small {
+    display: block;
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: .7px;
+}
+
+#cond {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+#preset {
+    width: 100%;
+    font-size: 11px;
+    padding: 7px;
+}
+
+/* COMMUNICATION PROTOCOL */
+
+.protocol {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+    align-items: center;
+    align-content: space-evenly;
+    font: 12px monospace;
+    line-height: 1.4;
+}
+
+.protocol span {
+    color: var(--accent);
+    font-size: 22px;
+    letter-spacing: 3px;
+}
+
+/* =========================================
+   CENTRAL COLUMN
+   ========================================= */
+
+.live-panel {
+    flex: 1.4;
+    display: flex;
+    flex-direction: column;
+}
+
+/* LIVE SIGNAL TRANSMISSION */
+
+.signal {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.symbol {
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 6px 10px;
+    font: 22px monospace;
+    min-width: 32px;
+    text-align: center;
+}
+
+#live {
+    min-height: 48px;
+    padding: 6px 0;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+#live .symbol {
+    font-size: 30px;
+    min-width: 46px;
+    padding: 5px 12px;
+}
+
+.wave {
+    flex: 1;
+    width: 100%;
+    min-height: 65px;
+    height: 0;
+    margin-top: 12px;
+    display: block;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            transparent 0 19px,
+            #28414b 20px 21px
+        ),
+        repeating-linear-gradient(
+            90deg,
+            transparent 0 24px,
+            #28414b66 25px 26px
+        );
+}
+
+.wave path {
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+}
+
+.wave.active path {
+    animation: pulsewave .5s infinite alternate;
+}
+
+@keyframes pulsewave {
+    to {
+        opacity: .35;
+    }
+}
+
+/* TRANSMISSION BUTTONS */
+
+.transmission-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+
+.transmission-controls button {
+    padding: 8px;
+    font-size: 12px;
+    min-height: 34px;
+}
+
+.hardware-note {
+    margin: 6px 0 0 !important;
+}
+
+/* RESCUE OPERATOR RESPONSE */
+
+.reply {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-color: var(--accent);
+    min-height: 0;
+    padding: 14px;
+    transition: border-color .3s, background .3s;
+}
+
+.reply h2 {
+    font-size: clamp(22px, 2.2vw, 32px);
+    line-height: 1.15;
+    margin: 10px 0;
+}
+
+.reply p {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 5px 0;
+}
+
+.status {
+    color: var(--accent);
+    font: 11px monospace;
+    letter-spacing: .8px;
+}
+
+.analysiswave {
+    width: 100%;
+    height: 35px;
+    margin: 8px 0;
+    display: block;
+    flex-shrink: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent 0 12px,
+        #28414b 13px 14px
+    );
+}
+
+.analysiswave path {
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 1.8;
+    vector-effect: non-scaling-stroke;
+}
+
+#replySignal {
+    font-size: 13px;
+    margin: 4px 0;
+}
+
+#replySignal:empty {
+    display: none;
+}
+
+#sound {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+}
+
+#sound:empty {
+    display: none;
+}
+
+/* SIGNAL DECODER */
+
+.decoder-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+}
+
+#message {
+    font-size: 20px;
+    font-weight: 500;
+    margin: 8px 0;
+}
+
+.bar {
+    display: flex;
+    gap: 5px;
+    margin: 10px 0;
+}
+
+.bar i {
+    height: 5px;
+    flex: 1;
+    background: #233743;
+}
+
+.bar i.on {
+    background: var(--accent);
+}
+
+#why {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    margin-bottom: 8px;
+}
+
+#sent, #received {
+    min-height: 40px;
+}
+
+#sent .symbol,
+#received .symbol {
+    font-size: 24px;
+    padding: 7px 12px;
+    min-width: 38px;
+}
+
+.decoder-signals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.decoder-signals > div {
+    min-width: 0;
+}
+
+.decoder-signals > div:last-child {
+    text-align: right;
+}
+
+#received {
+    justify-content: flex-end;
+}
+
+/* =========================================
+   RIGHT COLUMN
+   ========================================= */
+
+/* TRANSMISSION LOG */
+
+.log-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+#log {
+    flex: 1;
+    min-height: 0;
+    max-height: 55vh;
+    overflow-y: auto;
+}
+
+#log div {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font: 11px monospace;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+/* OPERATOR SETTINGS */
+
+summary {
+    cursor: pointer;
+}
+
+.voice {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.voice input {
+    accent-color: var(--accent);
+    width: 100%;
+}
+
+.voice button {
+    padding: 7px;
+    font-size: 10px;
+}
+
+.voice select {
+    font-size: 10px;
+    padding: 7px;
+    width: 100%;
+}
+
+#conn {
+    color: var(--accent);
+    font: 11px monospace;
+}
+
+/* FOOTER */
+
+footer {
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+    font-size: 9px;
+    flex-shrink: 0;
+}
+
+/* =========================================
+   MACBOOK FULL-SCREEN ADAPTATION
+   ========================================= */
+
+@media (min-width: 900px) {
+
+    main {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 600px;
+    }
+
+    .layout {
+        min-height: 0;
+    }
+
+    .layout > section {
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+
+    .panel {
+        flex-shrink: 0;
+    }
+
+    .live-panel {
+        min-height: 190px;
+    }
+
+    .reply {
+        min-height: 155px;
+    }
+
+    .decoder-panel {
+        min-height: 145px;
+    }
+
+    .planet-panel {
+        min-height: 300px;
+    }
+
+    .protocol-panel {
+        min-height: 160px;
+    }
+
+    .log-panel {
+        min-height: 100px;
+        overflow: hidden;
+    }
+
+}
+
+/* SHORTER MACBOOK VIEWPORTS */
+
+@media (min-width: 900px) and (max-height: 800px) {
+
+    main {
+        padding: 9px 14px;
+    }
+
+    header {
+        padding-bottom: 8px;
+    }
+
+    h1 {
+        font-size: 30px;
+    }
+
+    .layout {
+        gap: 8px;
+        margin: 8px 0;
+    }
+
+    .layout > section {
+        gap: 8px;
+    }
+
+    .panel {
+        padding: 10px;
+    }
+
+    .planet {
+        min-height: 120px;
+    }
+
+    .planet-panel {
+        min-height: 270px;
+    }
+
+    .protocol-panel {
+        min-height: 145px;
+    }
+
+    .globe {
+        width: 120px;
+    }
+
+    .ring {
+        width: 155px;
+    }
+
+    .orbit {
+        width: 170px;
+        height: 60px;
+    }
+
+    .protocol {
+        font-size: 11px;
+    }
+
+    .protocol span {
+        font-size: 18px;
+    }
+
+    .metric {
+        padding: 7px;
+    }
+
+    .metric b {
+        font-size: 20px;
+    }
+
+    .metric small {
+        font-size: 9px;
+    }
+
+    .live-panel {
+        min-height: 170px;
+    }
+
+    .wave {
+        min-height: 50px;
+        margin-top: 8px;
+    }
+
+    #live {
+        min-height: 36px;
+    }
+
+    #live .symbol {
+        font-size: 24px;
+        padding: 3px 8px;
+    }
+
+    .reply {
+        min-height: 145px;
+    }
+
+    .reply h2 {
+        font-size: 23px;
+        margin: 6px 0;
+    }
+
+    .reply p {
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .analysiswave {
+        height: 25px;
+        margin: 5px 0;
+    }
+
+    .decoder-panel {
+        min-height: 130px;
+    }
+
+    #message {
+        font-size: 17px;
+        margin: 5px 0;
+    }
+
+    .bar {
+        margin: 6px 0;
+    }
+
+    #sent, #received {
+        min-height: 32px;
+    }
+
+    #sent .symbol,
+    #received .symbol {
+        font-size: 18px;
+        padding: 4px 8px;
+        min-width: 28px;
+    }
+
+    .transmission-controls button {
+        min-height: 30px;
+        padding: 6px;
+    }
+
+    small, .label {
+        font-size: 10px;
+    }
+
+}
+
+/* EXTRA COMPACT VIEWPORT */
+
+@media (min-width: 900px) and (max-height: 650px) {
+
+    main {
+        padding: 7px 12px;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    .layout {
+        margin: 6px 0;
+        gap: 6px;
+    }
+
+    .layout > section {
+        gap: 6px;
+    }
+
+    .panel {
+        padding: 8px;
+    }
+
+    .planet {
+        min-height: 100px;
+    }
+
+    .globe {
+        width: 90px;
+    }
+
+    .ring {
+        width: 115px;
+    }
+
+    .orbit {
+        width: 130px;
+        height: 45px;
+    }
+
+    .planet-panel {
+        min-height: 240px;
+    }
+
+    .live-panel {
+        min-height: 145px;
+    }
+
+    .reply {
+        min-height: 130px;
+    }
+
+    .decoder-panel {
+        min-height: 120px;
+    }
+
+    .reply h2 {
+        font-size: 20px;
+    }
+
+    .analysiswave {
+        height: 20px;
+    }
+
+    .hardware-note {
+        display: none;
+    }
+
+}
+
+/* MOBILE FALLBACK */
+
+@media (max-width: 899px) {
+
+    main {
+        height: auto;
+        padding: 12px;
+    }
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    .planet {
+        min-height: 220px;
+    }
+
+    .wave {
+        height: 120px;
+        flex: none;
+    }
+
+    .reply {
+        min-height: 180px;
+    }
+
+    .decoder-panel {
+        min-height: 150px;
+    }
+
+    .log-panel {
+        min-height: 120px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    * {
+        animation: none !important;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+<!-- =========================================
+     HEADER
+     ========================================= -->
+
+<header>
+
+    <div>
+
+        <small>
+            DEEP SPACE RESCUE DIVISION / SIMULATION
+        </small>
+
+        <h1>RESCUE STATION IDM1</h1>
+
+        <small>
+            EMERGENCY COMMUNICATION TERMINAL
+        </small>
+
+    </div>
+
+    <div class="header-controls">
+
+        <div>
+
+            <div id="conn">
+                CONNECTING...
+            </div>
+
+            <small id="clock"></small>
+
+        </div>
+
+        <button id="full">
+            FULL SCREEN
+        </button>
+
+        <button id="audioEnable">
+            ENABLE AUDIO
+        </button>
+
+    </div>
+
+</header>
+
+<div class="layout">
+
+<!-- =========================================
+     LEFT COLUMN
+     ========================================= -->
+
+<section>
+
+    <div class="panel planet-panel">
+
+        <div class="label">
+            01 / PLANETARY CONDITIONS
+        </div>
+
+        <div class="planet">
+
+            <div class="ring"></div>
+            <div class="globe"></div>
+            <div class="orbit"></div>
+            <div class="marker"></div>
+            <div class="stormfield"></div>
+            <div class="route"></div>
+
+        </div>
+
+        <div class="planetstatus" id="planetstatus">
+            SURVIVOR LOCATION / X–07
+        </div>
+
+        <div class="telemetry">
+
+            <div class="metric">
+
+                <small>SCENARIO</small>
+
+                <b id="scenario">DAY</b>
+
+            </div>
+
+            <div class="metric">
+
+                <small>INTERFERENCE RISK</small>
+
+                <b id="storm">15%</b>
+
+                <small>SIMULATED / PER PULSE</small>
+
+            </div>
+
+        </div>
+
+        <p id="cond">
+            Simulated day scenario / solar storm
+        </p>
+
+        <select id="preset">
+
+            <option value="day">
+                DAY / SOLAR STORM
+            </option>
+
+            <option value="night">
+                NIGHT / SNOW STORM
+            </option>
+
+        </select>
+
+    </div>
+
+    <!-- COMMUNICATION PROTOCOL -->
+
+    <div class="panel protocol-panel">
+
+        <div class="label">
+            COMMUNICATION PROTOCOL
+        </div>
+
+        <p class="protocol">
+
+            <span>· · ·</span> SOS
+
+            <span>· −</span> WATER
+
+            <span>− ·</span> INJURED
+
+            <span>− −</span> DANGER
+
+            <span>· − −</span> ALIVE
+
+        </p>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     CENTRAL COLUMN
+     ========================================= -->
+
+<section>
+
+    <!-- LIVE SIGNAL TRANSMISSION -->
+
+    <div class="panel live-panel">
+
+        <div class="row">
+
+            <div class="label">
+                02 / LIVE SIGNAL TRANSMISSION
+            </div>
+
+            <small id="count">
+                00 SYMBOLS
+            </small>
+
+        </div>
+
+        <svg
+            class="wave"
+            id="wave"
+            viewBox="0 0 320 70"
+            preserveAspectRatio="none"
+        >
+
+            <path
+                id="trace"
+                d="M0 35H320"
+            />
+
+        </svg>
+
+        <div class="signal" id="live"></div>
+
+        <div class="transmission-controls">
+
+            <button data-key="A">
+                · / SHORT
+            </button>
+
+            <button data-key="B">
+                − / LONG
+            </button>
+
+            <button data-key="C">
+                TRANSMIT
+            </button>
+
+        </div>
+
+        <p class="hardware-note">
+
+            <small>
+                PHYSICAL MODULINO CONTROLS ENABLED
+                WHEN CONNECTED
+            </small>
+
+        </p>
+
+    </div>
+
+    <!-- RESCUE OPERATOR RESPONSE -->
+
+    <div
+        class="panel reply"
+        id="reply"
+        aria-live="polite"
+    >
+
+        <div class="status" id="status">
+            STANDBY / AWAITING TRANSMISSION
+        </div>
+
+        <svg
+            class="analysiswave"
+            viewBox="0 0 320 54"
+            preserveAspectRatio="none"
+        >
+
+            <path
+                id="analysistrace"
+                d="M0 27H320"
+            />
+
+        </svg>
+
+        <p id="replySignal"></p>
+
+        <h2 id="headline">
+            Rescue station standing by.
+        </h2>
+
+        <p id="report">
+            Encode your emergency using short and long
+            pulses. Transmit when ready.
+        </p>
+
+        <small id="sound"></small>
+
+    </div>
+
+    <!-- SIGNAL DECODER -->
+
+    <div class="panel decoder-panel">
+
+        <div class="label">
+            SIGNAL DECODER / CONTEXTUAL RULES
+        </div>
+
+        <p id="message">
+            Waiting for signal
+        </p>
+
+        <div class="bar" id="bar">
+
+            <i></i>
+            <i></i>
+            <i></i>
+
+        </div>
+
+        <div id="why"></div>
+
+        <div class="decoder-signals">
+
+            <div>
+
+                <small>SENT</small>
+
+                <div
+                    class="signal"
+                    id="sent"
+                ></div>
+
+            </div>
+
+            <div>
+
+                <small>RECEIVED</small>
+
+                <div
+                    class="signal"
+                    id="received"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- =========================================
+     RIGHT COLUMN
+     ========================================= -->
+
+<section>
+
+    <!-- OPERATOR SETTINGS -->
+
+    <details class="panel">
+
+        <summary class="label">
+            OPERATOR SETTINGS
+        </summary>
+
+        <div class="voice">
+
+            <div class="label">
+                03 / RESCUE OPERATOR
+            </div>
+
+            <div class="controls">
+
+                <button id="voice">
+                    VOICE OFF
+                </button>
+
+                <button id="test">
+                    TEST
+                </button>
+
+                <button id="replay">
+                    REPLAY
+                </button>
+
+            </div>
+
+            <select id="voices">
+
+                <option value="">
+                    System default
+                </option>
+
+            </select>
+
+            <label>
+
+                <small>SPEED</small>
+
+                <input
+                    id="rate"
+                    type="range"
+                    min="0.6"
+                    max="1.2"
+                    step="0.05"
+                    value="0.85"
+                >
+
+            </label>
+
+            <label>
+
+                <small>PITCH</small>
+
+                <input
+                    id="pitch"
+                    type="range"
+                    min="0.6"
+                    max="1.4"
+                    step="0.05"
+                    value="0.9"
+                >
+
+            </label>
+
+            <small id="audio">
+                Audio standby
+            </small>
+
+        </div>
+
+    </details>
+
+    <!-- TRANSMISSION LOG -->
+
+    <div class="panel log-panel">
+
+        <div class="label">
+            MISSION TRANSMISSION LOG
+        </div>
+
+        <div id="log"></div>
+
+    </div>
+
+</section>
+
+</div>
+
+<!-- =========================================
+     FOOTER
+     ========================================= -->
+
+<footer>
+
+    <span>
+        ARDUINO UNO Q / IDM1
+    </span>
+
+    <span>
+        EXPERIMENTAL RESCUE SYSTEM · NOT FOR REAL EMERGENCIES
+    </span>
+
+</footer>
+
+</main>
+
+<script>
+
+/* =========================================
+   GENERAL VARIABLES
+   ========================================= */
+
+const $ = id => document.getElementById(id);
+
+let socket = null;
+let voiceOn = false;
+let voices = [];
+let lastReport = '';
+let generation = 0;
+let utterance = null;
+let timer = null;
+
+let analysisToken = 0;
+let audioContext = null;
+
+const synth = window.speechSynthesis;
+
+
+/* UTC CLOCK */
+
+function clock() {
+
+    $('clock').textContent =
+        new Date().toISOString().slice(11, 19)
+        + ' UTC';
+
+}
+
+clock();
+
+setInterval(clock, 1000);
+
+
+/* FULL SCREEN */
+
+$('full').onclick = () => {
+
+    if (document.fullscreenElement) {
+
+        document.exitFullscreen();
+
+    } else if (
+        document.documentElement.requestFullscreen
+    ) {
+
+        document.documentElement
+            .requestFullscreen()
+            .catch(() => {});
+
+    }
+
+};
+
+document.addEventListener(
+    'fullscreenchange',
+    () => {
+
+        $('full').textContent =
+            document.fullscreenElement
+
+                ? 'EXIT FULL SCREEN'
+
+                : 'FULL SCREEN';
+
+    }
+);
+
+
+/* LOAD AVAILABLE VOICES */
+
+function loadVoices() {
+
+    if (!synth) return;
+
+    const old = $('voices').value;
+
+    voices = synth.getVoices().filter(
+        v => v.lang.toLowerCase().startsWith('en')
+    );
+
+    $('voices').replaceChildren(
+        new Option('System default', '')
+    );
+
+    voices.forEach(v => {
+
+        $('voices').add(
+            new Option(
+                v.name + ' / ' + v.lang,
+                v.voiceURI
+            )
+        );
+
+    });
+
+    $('voices').value =
+        voices.find(v => v.voiceURI === old)?.voiceURI
+        || voices.find(v => v.name === 'Daniel')?.voiceURI
+        || voices[0]?.voiceURI
+        || '';
+
+}
+
+loadVoices();
+
+if (synth) {
+
+    synth.addEventListener(
+        'voiceschanged',
+        loadVoices
+    );
+
+}
+
+
+/* STOP VOICE */
+
+function stopVoice() {
+
+    generation++;
+
+    clearTimeout(timer);
+
+    if (synth) synth.cancel();
+
+    $('audio').textContent = 'Audio standby';
+
+}
+
+
+/* RESCUE OPERATOR SPEECH */
+
+function speak(text, delay = 0) {
+
+    if (!voiceOn || !synth || !text) return;
+
+    stopVoice();
+
+    const token = generation;
+
+    const parts = String(text)
+
+        .replace(
+            /\b0([123])\b/g,
+            (_, n) =>
+                'zero ' + ['', 'one', 'two', 'three'][n]
+        )
+
+        .replace(/\bSOS\b/g, 'S O S')
+
+        .split(/(?<=[.!?])\s+|\n+/)
+
+        .filter(Boolean);
+
+    let i = 0;
+
+    function next() {
+
+        if (token !== generation || !voiceOn) return;
+
+        if (i >= parts.length) {
+
+            $('audio').textContent = 'Audio standby';
+
+            return;
+
+        }
+
+        utterance = new SpeechSynthesisUtterance(
+            parts[i++]
+        );
+
+        const v = voices.find(
+            v => v.voiceURI === $('voices').value
+        );
+
+        if (v) utterance.voice = v;
+
+        utterance.lang = v?.lang || 'en-US';
+
+        utterance.rate = Number(
+            $('rate').value
+        );
+
+        utterance.pitch = Number(
+            $('pitch').value
+        );
+
+        utterance.onend = () => {
+
+            if (token === generation) {
+
+                timer = setTimeout(next, 450);
+
+            }
+
+        };
+
+        utterance.onerror = e => {
+
+            if (token === generation) {
+
+                $('audio').textContent =
+                    'Voice error: ' + e.error;
+
+            }
+
+        };
+
+        $('audio').textContent = 'OPERATOR SPEAKING';
+
+        synth.speak(utterance);
+
+    }
+
+    if (delay) {
+
+        timer = setTimeout(next, delay);
+
+    } else {
+
+        next();
+
+    }
+
+}
+
+
+/* VOICE CONTROLS */
+
+function enable() {
+
+    voiceOn = true;
+
+    $('voice').textContent = 'VOICE ON';
+
+    $('audioEnable').textContent = 'AUDIO ENABLED';
+
+}
+
+$('voice').onclick = () => {
+
+    if (voiceOn) {
+
+        voiceOn = false;
+
+        stopVoice();
+
+        $('voice').textContent = 'VOICE OFF';
+
+        $('audioEnable').textContent = 'ENABLE AUDIO';
+
+    } else {
+
+        enable();
+
+        speak(
+            'Rescue station online. ' +
+            'Communication channel established.'
+        );
+
+    }
+
+};
+
+$('test').onclick = () => {
+
+    enable();
+
+    speak(
+        'Water request received. ' +
+        'Delivery Robot zero two has been dispatched. ' +
+        'Prepare for arrival in approximately thirty minutes.'
+    );
+
+};
+
+$('replay').onclick = () => {
+
+    enable();
+
+    speak(lastReport || 'Awaiting transmission.');
+
+};
+
+
+/* RENDER MORSE SYMBOLS */
+
+function render(id, code) {
+
+    $(id).replaceChildren();
+
+    for (const s of code || '') {
+
+        const el = document.createElement('span');
+
+        el.className = 'symbol';
+
+        el.textContent =
+            s === '.' ? '·' :
+            s === '-' ? '−' : '?';
+
+        $(id).append(el);
+
+    }
+
+}
+
+
+/* LIVE SIGNAL WAVEFORM */
+
+function live(code) {
+
+    render('live', code);
+
+    $('count').textContent =
+        String(code.length).padStart(2, '0')
+        + ' SYMBOLS';
+
+    let x = 0;
+
+    let d = 'M0 35';
+
+    for (const s of code.slice(-8)) {
+
+        let w = s === '.' ? 12 : 24;
+
+        d += `H${x + 5}V12H${x + 5 + w}V35`;
+
+        x += w + 10;
+
+    }
+
+    $('trace').setAttribute(
+        'd',
+        d + 'H320'
+    );
+
+    $('wave').classList.toggle(
+        'active',
+        !!code.length
+    );
+
+}
+
+
+/* SIMULATED PLANETARY CONDITIONS */
+
+function conditions(text) {
+
+    const night =
+        /night/i.test(text || '')
+        || (text || '').includes('-15');
+
+    $('cond').textContent = night
+
+        ? 'Simulated night scenario / snow storm'
+
+        : 'Simulated day scenario / solar storm';
+
+    $('scenario').textContent =
+        night ? 'NIGHT' : 'DAY';
+
+    $('storm').textContent =
+        night ? '25%' : '15%';
+
+}
+
+
+/* CONNECTION STATUS */
+
+function connection(text, ok) {
+
+    $('conn').textContent = text;
+
+    $('conn').style.color =
+        ok ? '#71e5c3' : '#ff806e';
+
+    document.querySelectorAll('[data-key]')
+        .forEach(b => b.disabled = !ok);
+
+}
+
+
+/* FINAL TRANSMISSION RESPONSE */
+
+function reveal(d) {
+
+    const names = {
+
+        success: 'SUCCESSFUL',
+
+        interference: 'INTERFERENCE',
+
+        failed: 'FAILED'
+
+    };
+
+    const colors = {
+
+        success: '#71e5c3',
+
+        interference: '#ffc477',
+
+        failed: '#ff746b'
+
+    };
+
+    document.documentElement.style.setProperty(
+        '--accent',
+        colors[d.status] || '#71e5c3'
+    );
+
+    $('status').textContent =
+
+        'TRANSMISSION '
+        + (d.transmission || '')
+        + ' // '
+        + (names[d.status] || 'UNKNOWN');
+
+    $('replySignal').textContent =
+
+        'SIGNAL: '
+        + (d.signal || 'LOST')
+            .replace(/\bA\b/g, '·')
+            .replace(/\bB\b/g, '−');
+
+    const report =
+        d.report || d.message || 'No response';
+
+    const first = report.match(
+        /^[^.!?\n]+[.!?]?/
+    );
+
+    $('headline').textContent =
+        first ? first[0] : report;
+
+    $('report').textContent = report.slice(
+        $('headline').textContent.length
+    ).trim();
+
+    $('sound').textContent = ({
+
+        success: 'AUDIO / RESCUE RESPONSE',
+
+        interference: 'AUDIO / INTERFERENCE RESPONSE',
+
+        failed: 'AUDIO / CONNECTION FAILURE'
+
+    })[d.status] || '';
+
+    render('sent', d.sent);
+
+    render('received', d.received);
+
+    $('message').textContent =
+        d.message || '';
+
+    $('why').textContent =
+
+        (d.why || '').replace(
+            /temperature\s*-?\d+\s*°?C,?\s*/gi,
+            ''
+        );
+
+    conditions(d.conditions);
+
+    [...$('bar').children].forEach((e, i) => {
+
+        e.classList.toggle(
+
+            'on',
+
+            i < ({
+
+                low: 1,
+
+                medium: 2,
+
+                high: 3
+
+            }[d.confidence] || 0)
+
+        );
+
+    });
+
+    const line = document.createElement('div');
+
+    line.textContent =
+
+        (d.transmission || '')
+        + ' / '
+        + (names[d.status] || 'UNKNOWN')
+        + ' / '
+        + (d.message || '');
+
+    $('log').prepend(line);
+
+    lastReport = report;
+
+    speak(report, 250);
+
+}
+
+
+/* TRANSMISSION ANIMATIONS */
+
+function phase(p, color, label) {
+
+    document.body.dataset.phase = p;
+
+    document.documentElement.style.setProperty(
+        '--accent',
+        color
+    );
+
+    $('planetstatus').textContent = label;
+
+}
+
+
+/* ANALYSIS WAVEFORM */
+
+function waveform(code, noise = false) {
+
+    let d = 'M0 27';
+
+    let x = 0;
+
+    for (const c of (code || '').slice(0, 8)) {
+
+        const w = c === '.' ? 12 : 24;
+
+        d += `H${x + 5}V9H${x + 5 + w}V27`;
+
+        x += w + 10;
+
+    }
+
+    if (noise) {
+
+        for (let i = 0; i < 65; i++) {
+
+            d += `L${x + (320 - x) * i / 65} ${
+                27
+                + Math.sin(i * 2.7)
+                * Math.cos(i * .37)
+                * 23
+            }`;
+
+        }
+
+    }
+
+    return d + 'H320';
+
+}
+
+
+/* RADIO STATIC SOUND */
+
+function radio() {
+
+    if (
+        !voiceOn
+        || !audioContext
+        || audioContext.state !== 'running'
+    ) return;
+
+    const n = audioContext.createBuffer(
+
+        1,
+
+        Math.floor(audioContext.sampleRate * .45),
+
+        audioContext.sampleRate
+
+    );
+
+    const a = n.getChannelData(0);
+
+    for (let i = 0; i < a.length; i++) {
+
+        a[i] =
+
+            (Math.random() * 2 - 1)
+
+            * Math.sin(Math.PI * i / a.length);
+
+    }
+
+    const src = audioContext.createBufferSource();
+
+    const gain = audioContext.createGain();
+
+    const filter = audioContext.createBiquadFilter();
+
+    filter.type = 'bandpass';
+
+    filter.frequency.value = 1700;
+
+    gain.gain.value = .075;
+
+    src.buffer = n;
+
+    src.connect(filter)
+        .connect(gain)
+        .connect(audioContext.destination);
+
+    src.start();
+
+}
+
+
+/* ENABLE BROWSER AUDIO */
+
+$('audioEnable').onclick = () => {
+
+    try {
+
+        const AC =
+            window.AudioContext
+            || window.webkitAudioContext;
+
+        if (AC) {
+
+            audioContext = audioContext || new AC();
+
+            audioContext.resume().catch(() => {});
+
+        }
+
+    } catch (e) {}
+
+    enable();
+
+    speak(
+        'Rescue station online. ' +
+        'Awaiting distress signal.'
+    );
+
+};
+
+
+/* CINEMATIC TRANSMISSION SEQUENCE */
+
+function decoded(d) {
+
+    const token = ++analysisToken;
+
+    stopVoice();
+
+    phase(
+
+        'transmitting',
+
+        '#71e5c3',
+
+        'UPLINK / TRANSMITTING'
+
+    );
+
+    $('status').textContent =
+
+        'TRANSMISSION '
+        + (d.transmission || '')
+        + ' / UPLINK';
+
+    $('headline').textContent =
+        'Establishing contact…';
+
+    $('report').textContent =
+        'Signal travelling through the atmosphere.';
+
+    $('replySignal').textContent = '';
+
+    $('sound').textContent = '';
+
+    $('analysistrace').setAttribute(
+        'd',
+        waveform(d.sent)
+    );
+
+    render('sent', d.sent);
+
+    render('received', '');
+
+    $('message').textContent = 'Analyzing…';
+
+    $('why').textContent = '';
+
+    [...$('bar').children].forEach(
+        e => e.classList.remove('on')
+    );
+
+    const corrupted = d.sent !== d.received;
+
+
+    /* PHASE 2: SIGNAL ANALYSIS */
+
+    setTimeout(() => {
+
+        if (token !== analysisToken) return;
+
+        phase(
+
+            corrupted ? 'storm' : 'transmitting',
+
+            corrupted ? '#ffc477' : '#71e5c3',
+
+            corrupted
+
+                ? 'MAGNETIC STORM / SIGNAL DISRUPTION'
+
+                : 'UPLINK / DECODING'
+
+        );
+
+        $('headline').textContent = corrupted
+
+            ? 'Atmospheric interference detected.'
+
+            : 'Decoding signal…';
+
+        $('report').textContent = corrupted
+
+            ? 'Attempting signal recovery.'
+
+            : 'Checking emergency protocol.';
+
+        $('analysistrace').setAttribute(
+
+            'd',
+
+            waveform(
+
+                corrupted ? '' : d.received,
+
+                corrupted
+
+            )
+
+        );
+
+        if (corrupted) radio();
+
+    }, 650);
+
+
+    /* PHASE 3: FINAL RESULT */
+
+    setTimeout(() => {
+
+        if (token !== analysisToken) return;
+
+        const p = d.status;
+
+        phase(
+
+            p,
+
+            p === 'failed'
+
+                ? '#ff746b'
+
+                : p === 'interference'
+
+                    ? '#ffc477'
+
+                    : '#71e5c3',
+
+            p === 'success'
+
+                ? 'RESCUE RESPONSE / ACKNOWLEDGED'
+
+                : p === 'failed'
+
+                    ? 'COMMUNICATION LINK LOST'
+
+                    : 'STORM / RETRANSMIT'
+
+        );
+
+        $('analysistrace').setAttribute(
+
+            'd',
+
+            p === 'failed'
+
+                ? 'M0 27H320'
+
+                : waveform(
+
+                    d.received,
+
+                    p === 'interference' && corrupted
+
+                )
+
+        );
+
+        reveal(d);
+
+    }, 2000);
+
+}
+
+
+/* CONNECT TO ARDUINO APP LAB */
+
+connection('CONNECTING...', false);
+
+try {
+
+    socket = io(window.location.origin);
+
+    socket.on('connect', () => {
+
+        connection('● LINK ACTIVE', true);
+
+        socket.emit('conditions', {
+
+            preset: $('preset').value
+
+        });
+
+    });
+
+    socket.on('disconnect', () => {
+
+        connection('LINK LOST', false);
+
+    });
+
+    socket.on('connect_error', e => {
+
+        connection(
+            'LINK ERROR: ' + e.message,
+            false
+        );
+
+    });
+
+    socket.on('sequence', d => {
+
+        live(d.sequence || '');
+
+    });
+
+    socket.on('conditions', d => {
+
+        conditions(d.conditions);
+
+    });
+
+    socket.on('decoded', decoded);
+
+} catch (e) {
+
+    connection(
+        'SOCKET ERROR: ' + e.message,
+        false
+    );
+
+}
+
+
+/* VIRTUAL BUTTON CONTROLS */
+
+document.querySelectorAll('[data-key]')
+    .forEach(b => {
+
+        b.onclick = () => {
+
+            if (socket?.connected) {
+
+                socket.emit('press', {
+
+                    key: b.dataset.key
+
+                });
+
+            }
+
+        };
+
+    });
+
+
+/* CHANGE PLANETARY SCENARIO */
+
+$('preset').onchange = () => {
+
+    if (socket?.connected) {
+
+        socket.emit('conditions', {
+
+            preset: $('preset').value
+
+        });
+
+    }
+
+};
+
+</script>
+
+</body>
+</html>
