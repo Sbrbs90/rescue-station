@@ -69,7 +69,7 @@ You can choose between two simulated conditions, **Day / solar storm** and **Nig
 
 We designed the case in OpenSCAD and 3D printed it. The Modulino Buttons sit open on the front, and there are vents for the board behind the lid.
 
-The OpenSCAD file is in the `case/` folder, so you can print your own.
+The OpenSCAD file is in the `station.scad` file, so you can print your own.
 
 ## What's next
 
@@ -78,7 +78,6 @@ Since this started as a workshop project, there is plenty of room to grow: more 
 ## Team
 
 Barbara Melloni, Kalina Yankova, Alexandra Alexa
-[Uploading station.scad…]()
 
 ## License
 
